@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HD Image Upscaler & Resolution Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">HD</div>
+        <div>
+          <h1>HD Image Upscaler &amp; Resolution Studio</h1>
+          <p>Perbesar resolusi, pertajam detail (Unsharp Mask), dan ekspor kualitas tinggi langsung di browser tanpa server.</p>
+        </div>
+      </div>
+      <div class="status-pill" id="engineStatus">Engine Siap (Client-Side GPU/Canvas)</div>
+    </header>
+
+    <main class="workspace">
+      <!-- Panel Kontrol -->
+      <aside class="control-panel">
+        <section class="panel-group">
+          <div class="group-header">
+            <span class="step-num">01</span>
+            <h2>Unggah Gambar</h2>
+          </div>
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp" hidden />
+            <div class="dropzone-content">
+              <div class="upload-mark">+</div>
+              <p class="drop-title">Pilih atau seret gambar ke sini</p>
+              <span class="drop-sub">Mendukung PNG, JPG, WEBP (Maks. disarankan 10MB)</span>
+            </div>
+          </label>
+          <div class="file-meta" id="fileMeta" hidden>
+            <div class="meta-row">
+              <span>Nama File</span>
+              <strong id="metaName">-</strong>
+            </div>
+            <div class="meta-row">
+              <span>Resolusi Asli</span>
+              <strong id="metaOrigRes">-</strong>
+            </div>
+            <div class="meta-row">
+              <span>Ukuran Asli</span>
+              <strong id="metaOrigSize">-</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-header">
+            <span class="step-num">02</span>
+            <h2>Mode Upscale &amp; Resolusi</h2>
+          </div>
+
+          <div class="mode-tabs">
+            <button type="button" class="mode-btn active" data-mode="scale">Skala Kelipatan</button>
+            <button type="button" class="mode-btn" data-mode="custom">Resolusi Kustom (px)</button>
+            <button type="button" class="mode-btn" data-mode="preset">Preset HD / 4K</button>
+          </div>
+
+          <!-- Mode 1: Skala -->
+          <div class="mode-pane" id="pane-scale">
+            <div class="preset-grid">
+              <button type="button" class="chip-btn" data-scale="1">1x (Asli)</button>
+              <button type="button" class="chip-btn active" data-scale="2">2x HD</button>
+              <button type="button" class="chip-btn" data-scale="3">3x Ultra</button>
+              <button type="button" class="chip-btn" data-scale="4">4x Max</button>
+            </div>
+          </div>
+
+          <!-- Mode 2: Kustom -->
+          <div class="mode-pane" id="pane-custom" hidden>
+            <div class="dim-inputs">
+              <div class="input-box">
+                <label for="customWidth">Lebar (Width px)</label>
+                <input type="number" id="customWidth" min="16" max="8192" value="1920" />
+              </div>
+              <button type="button" class="lock-btn active" id="lockRatioBtn" title="Kunci Rasio Aspek">Kunci Rasio: ON</button>
+              <div class="input-box">
+                <label for="customHeight">Tinggi (Height px)</label>
+                <input type="number" id="customHeight" min="16" max="8192" value="1080" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 3: Preset -->
+          <div class="mode-pane" id="pane-preset" hidden>
+            <div class="preset-list">
+              <button type="button" class="preset-item" data-w="1280" data-h="720">HD 720p (1280 &times; 720)</button>
+              <button type="button" class="preset-item" data-w="1920" data-h="1080">Full HD 1080p (1920 &times; 1080)</button>
+              <button type="button" class="preset-item" data-w="2560" data-h="1440">2K QHD (2560 &times; 1440)</button>
+              <button type="button" class="preset-item" data-w="3840" data-h="2160">4K UHD (3840 &times; 2160)</button>
+            </div>
+          </div>
+
+          <div class="target-summary">
+            <span>Target Resolusi Output:</span>
+            <strong id="targetResDisplay">0 &times; 0 px</strong>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-header">
+            <span class="step-num">03</span>
+            <h2>Peningkatan Kualitas (Penjernihan HD)</h2>
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-label">
+              <span>Ketajaman Detail (AI-Style Unsharp)</span>
+              <strong id="sharpnessVal">45%</strong>
+            </div>
+            <input type="range" id="sharpnessSlider" min="0" max="100" value="45" />
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-label">
+              <span>Kejernihan &amp; Kontras Mikro</span>
+              <strong id="clarityVal">20%</strong>
+            </div>
+            <input type="range" id="claritySlider" min="0" max="100" value="20" />
+          </div>
+
+          <div class="slider-control">
+            <div class="slider-label">
+              <span>Pengurangan Noise Halus</span>
+              <strong id="denoiseVal">15%</strong>
+            </div>
+            <input type="range" id="denoiseSlider" min="0" max="100" value="15" />
+          </div>
+
+          <button type="button" class="primary-btn" id="processBtn" disabled>Proses &amp; Tingkatkan ke HD</button>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-header">
+            <span class="step-num">04</span>
+            <h2>Ekspor &amp; Unduh</h2>
+          </div>
+
+          <div class="export-row">
+            <div class="input-box">
+              <label for="exportFormat">Format File</label>
+              <select id="exportFormat">
+                <option value="image/png">PNG (Lossless / Tanpa Kompresi)</option>
+                <option value="image/jpeg">JPEG (Kualitas Tinggi)</option>
+                <option value="image/webp">WEBP (Modern &amp; Ringan)</option>
+              </select>
+            </div>
+            <div class="input-box" id="qualityBox" hidden>
+              <label for="exportQuality">Kualitas (<span id="qualityText">95%</span>)</label>
+              <input type="range" id="exportQuality" min="50" max="100" value="95" />
+            </div>
+          </div>
+
+          <button type="button" class="download-btn" id="downloadBtn" disabled>Unduh Hasil Gambar HD</button>
+        </section>
+      </aside>
+
+      <!-- Area Pratinjau Perbandingan Before/After -->
+      <section class="preview-stage">
+        <div class="stage-toolbar">
+          <div class="stage-info">
+            <span class="badge-tag">SEBELUM (ASLI)</span>
+            <span class="badge-tag accent">SESUDAH (HD UPSCALE)</span>
+          </div>
+          <div class="stage-actions">
+            <button type="button" class="ghost-btn" id="resetViewBtn" disabled>Reset Posisi Slider</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="viewport">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-box">
+              <h3>Belum Ada Gambar Dipilih</h3>
+              <p>Unggah foto buram, beresolusi rendah, atau gambar yang ingin diubah ukurannya di panel kiri untuk melihat perbandingan sebelum &amp; sesudah secara langsung.</p>
+            </div>
+          </div>
+
+          <div class="compare-wrapper" id="compareWrapper" hidden>
+            <!-- Gambar Hasil HD (Lapisan Bawah / Full) -->
+            <canvas id="afterCanvas"></canvas>
+
+            <!-- Gambar Asli (Lapisan Atas yang dipotong oleh slider) -->
+            <div class="before-clip" id="beforeClip">
+              <canvas id="beforeCanvas"></canvas>
+            </div>
+
+            <!-- Garis Pembatas Geser -->
+            <div class="split-divider" id="splitDivider">
+              <div class="split-handle">&lt;|&gt;</div>
+            </div>
+          </div>
+
+          <div class="processing-overlay" id="processingOverlay" hidden>
+            <div class="spinner"></div>
+            <p>Memproses Upscale Multi-Step &amp; Sharpening...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>HD Image Upscaler &amp; Resolution Studio &mdash; Pemrosesan Lokal 100% Aman di Browser Anda</span>
+      <span>Siap Deploy di Vercel &amp; GitHub</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
